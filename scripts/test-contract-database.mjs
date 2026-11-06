@@ -94,6 +94,8 @@ try {
   console.log(`${(feedback.stderr.match(/PASS:/g) || []).length} feedback storage, retry and permission checks passed.`);
   const recovery = query(readFileSync(new URL('../supabase/tests/contract_recovery.sql', import.meta.url), 'utf8'));
   console.log(`${(recovery.stderr.match(/PASS:/g) || []).length} creation recovery and permission checks passed.`);
+  const passwordRecovery = query(readFileSync(new URL('../supabase/tests/password_recovery.sql', import.meta.url), 'utf8'));
+  console.log(`${(passwordRecovery.stderr.match(/PASS:/g) || []).length} password recovery Auth eligibility and permission checks passed.`);
   const createRetry = (id) => `BEGIN; SET LOCAL ROLE authenticated;
     SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
     INSERT INTO public.contracts(id,title,status,stage,client_request_id)

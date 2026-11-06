@@ -20,3 +20,9 @@ enabled = true
 # The handler validates the user with Auth, or checks the server-only retry token.
 verify_jwt = false
 entrypoint = "./functions/contract-feedback/index.ts"
+
+[functions.contract-password-recovery]
+enabled = true
+# Recovery starts before sign-in; the handler verifies the email in Auth.
+verify_jwt = true
+entrypoint = "./functions/contract-password-recovery/index.ts"

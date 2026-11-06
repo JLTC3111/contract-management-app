@@ -16,7 +16,8 @@ export function withDeadline(work, timeoutMs = REQUEST_TIMEOUT_MS) {
 export async function fetchWithDeadline(input, options = {}, timeoutMs) {
   const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
   const method = (options.method || input.method || 'GET').toUpperCase();
-  if (!sessionVerified && !url.pathname.startsWith('/auth/v1/') &&
+  const publicRecoveryRequest = url.pathname === '/functions/v1/contract-password-recovery' && method === 'POST';
+  if (!sessionVerified && !publicRecoveryRequest && !url.pathname.startsWith('/auth/v1/') &&
       !['GET', 'HEAD', 'OPTIONS'].includes(method) && !url.pathname.startsWith('/storage/v1/object/list/')) {
     throw Object.assign(new Error('Reconnect and verify your session before saving changes.'), { code: 'session_unverified' });
   }

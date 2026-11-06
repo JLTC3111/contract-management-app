@@ -7,6 +7,7 @@ import { beginSignIn, supabase } from '../utils/supaBaseClient';
 import { useTheme } from '../hooks/useTheme';
 import { useLoginPhotos } from '../hooks/useLoginPhotos';
 import { authErrorMessage } from '../utils/authErrors';
+import { requestPasswordRecovery } from '../utils/passwordRecoveryRequest';
 import { LANGUAGES, languageFor } from '../i18n/languages';
 import PasswordRecoveryForm from '../components/PasswordRecoveryForm';
 import AppSwitcher from '../components/app-switcher/AppSwitcher.jsx';
@@ -30,6 +31,7 @@ const Login = ({ recovery }) => {
 
   const langRef = useRef(null);
   const emailRef = useRef(null);
+  const recoveryPendingRef = useRef(false);
 
   const { photos, index, mounted } = useLoginPhotos(i18n.language);
   const current = languageFor(i18n.language);
@@ -70,8 +72,9 @@ const Login = ({ recovery }) => {
     }
   };
 
-  /** Sends the reset mail to whatever is in the email field. */
+  /** The server validates the address against Supabase Auth before sending. */
   const handleForgot = useCallback(async () => {
+    if (recoveryPendingRef.current) return;
     setError('');
     setNotice('');
     if (!email.trim()) {
@@ -79,17 +82,22 @@ const Login = ({ recovery }) => {
       emailRef.current?.focus();
       return;
     }
+    if (emailRef.current && !emailRef.current.checkValidity()) {
+      setError(authErrorMessage(t, { code: 'email_address_invalid' }));
+      emailRef.current.focus();
+      return;
+    }
+    recoveryPendingRef.current = true;
     setBusy(true);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/login`,
-      });
+      const { error: resetError } = await requestPasswordRecovery(supabase, email);
       if (resetError) setError(authErrorMessage(t, resetError));
       else setNotice(t('login.resetSent', 'Check your inbox for a reset link.'));
     } catch (err) {
       console.error('Password reset failed:', err);
       setError(authErrorMessage(t, err));
     } finally {
+      recoveryPendingRef.current = false;
       setBusy(false);
     }
   }, [email, t]);

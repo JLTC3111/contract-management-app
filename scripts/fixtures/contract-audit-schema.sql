@@ -7,7 +7,10 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authentic
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
 CREATE SCHEMA auth;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
-CREATE TABLE auth.users(id uuid PRIMARY KEY, email text);
+CREATE TABLE auth.users(
+  id uuid PRIMARY KEY, email text, deleted_at timestamptz, banned_until timestamptz,
+  is_sso_user boolean DEFAULT false, is_anonymous boolean DEFAULT false
+);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
 $$;

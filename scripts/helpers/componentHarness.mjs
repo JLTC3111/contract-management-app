@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const component = (name) => Object.assign(() => null, { displayName: name });
 
 // Source-level handler tests. This deliberately does not claim browser coverage.
-export function harness({ seed = [], user = { id: 'editor', role: 'editor' }, api = {}, supabase, globals = {} } = {}) {
+export function harness({ seed = [], user = { id: 'editor', role: 'editor' }, api = {}, supabase, globals = {}, mocks = {} } = {}) {
   const state = [...seed];
   const refs = [];
   let cursor = 0;
@@ -36,6 +36,7 @@ export function harness({ seed = [], user = { id: 'editor', role: 'editor' }, ap
       jsxFactory: 'testJsx', jsxFragment: 'testFragment',
     }).code;
     const require = (specifier) => {
+      if (Object.hasOwn(mocks, specifier)) return mocks[specifier];
       if (specifier === 'react') return react;
       if (/\/supaBaseClient$/.test(specifier)) return { supabase };
       if (/\/data\/mockData$/.test(specifier)) return {};
