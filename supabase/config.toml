@@ -26,3 +26,9 @@ enabled = true
 # Recovery starts before sign-in; the handler verifies the email in Auth.
 verify_jwt = true
 entrypoint = "./functions/contract-password-recovery/index.ts"
+
+[functions.contract-storage]
+enabled = true
+# The handler validates the user with Auth and checks their stored role.
+verify_jwt = false
+entrypoint = "./functions/contract-storage/index.ts"

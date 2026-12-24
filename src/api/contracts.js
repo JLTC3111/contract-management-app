@@ -10,6 +10,7 @@ import { supabase } from '../utils/supaBaseClient';
 import { partialSearchMatch } from '../utils/searchUtils';
 import { contractsSchema } from './schemaAdapter';
 import { fetchAllRows } from './pagination';
+import { createR2Storage } from './r2Storage';
 import { getContractStage, getNextStage, stageUpdatePayload } from '../utils/stages';
 import { 
   getDemoContracts, 
@@ -814,10 +815,14 @@ export const commentsApi = {
 
 /**
  * Storage API
- * File storage operations
+ * File storage operations. VITE_CONTRACT_STORAGE=r2 selects Cloudflare R2;
+ * anything else stays on Supabase Storage. See R2_SETUP.md.
  */
+const r2Storage = import.meta.env?.VITE_CONTRACT_STORAGE === 'r2' ? createR2Storage(supabase) : null;
+
 export const storageApi = {
   async download(path) {
+    if (r2Storage) return r2Storage.download(path);
     const { data, error } = await supabase.storage.from('contracts').download(path);
     if (error) throw error;
     return data;
@@ -833,6 +838,7 @@ export const storageApi = {
     if (isDemoMode()) {
       return demoStorageApi.upload(path, file);
     }
+    if (r2Storage) return r2Storage.upload(path, file);
     const { data, error } = await supabase.storage
       .from('contracts')
       .upload(path, file, {
@@ -854,6 +860,7 @@ export const storageApi = {
     if (isDemoMode()) {
       return demoStorageApi.delete(path);
     }
+    if (r2Storage) return r2Storage.delete(path);
     
     const { error } = await supabase.storage
       .from('contracts')
@@ -873,6 +880,7 @@ export const storageApi = {
     if (isDemoMode()) {
       return demoStorageApi.getSignedUrl(path, expiresIn);
     }
+    if (r2Storage) return r2Storage.getSignedUrl(path, expiresIn);
     
     const { data, error } = await supabase.storage
       .from('contracts')
@@ -892,6 +900,7 @@ export const storageApi = {
     if (isDemoMode()) {
       return demoStorageApi.listFiles(folder);
     }
+    if (r2Storage) return r2Storage.listFiles(folder);
     
     const files = [];
     let offset = 0;

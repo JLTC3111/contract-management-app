@@ -1,17 +1,19 @@
-const cors = {
+import { r2FromEnv } from './r2-storage.mjs';
+
+export const cors = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
 };
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
-const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+export const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 
-async function authorize(req, { createClient, env }, allowCron) {
+export async function authorize(req, { createClient, env }, { allowCron = false, roles = ['admin', 'editor'] } = {}) {
   const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') || '')?.[1];
   if (!token) throw new HttpError(401, 'Authentication required');
   const url = env('SUPABASE_URL');
@@ -27,15 +29,15 @@ async function authorize(req, { createClient, env }, allowCron) {
   if (error || !data?.user) throw new HttpError(401, 'Invalid session');
   // Use the stored role, never caller-editable JWT user metadata.
   const profile = await service.from('users').select('role').eq('id', data.user.id).single();
-  if (profile.error || !['admin', 'editor'].includes(profile.data?.role)) {
-    throw new HttpError(403, 'Contract editing permission required');
+  if (profile.error || !roles.includes(profile.data?.role)) {
+    throw new HttpError(403, 'Contract permission required');
   }
   return { service, caller };
 }
 
-/** Snapshot all pages before deleting, so offsets cannot skip removed rows. */
-export async function removeContractFolder(storage, prefix) {
-  const paths = [];
+/** Every file below a folder, at any depth. */
+export async function listFolderTree(storage, prefix) {
+  const files = [];
   const folders = [prefix];
   while (folders.length) {
     const folder = folders.pop();
@@ -49,11 +51,17 @@ export async function removeContractFolder(storage, prefix) {
       for (const entry of data) {
         const path = `${folder}/${entry.name}`;
         if (entry.id == null && entry.metadata == null) folders.push(path);
-        else paths.push(path);
+        else files.push({ ...entry, path });
       }
       offset += data.length;
     }
   }
+  return files;
+}
+
+/** Snapshot all pages before deleting, so offsets cannot skip removed rows. */
+export async function removeContractFolder(storage, prefix) {
+  const paths = (await listFolderTree(storage, prefix)).map((file) => file.path);
   for (let i = 0; i < paths.length; i += 100) {
     const { error } = await storage.remove(paths.slice(i, i + 100));
     if (error) throw error;
@@ -63,7 +71,7 @@ export async function removeContractFolder(storage, prefix) {
   if (data?.length) throw new Error('Document cleanup is incomplete');
 }
 
-export async function cleanupContractDocuments(service, contractId = null) {
+export async function cleanupContractDocuments(service, contractId = null, r2 = null) {
   const { data: jobs, error } = await service.rpc('claim_contract_storage_cleanup', { p_contract_id: contractId });
   if (error) throw error;
   let cleaned = 0;
@@ -75,6 +83,8 @@ export async function cleanupContractDocuments(service, contractId = null) {
       if (existing.error) throw existing.error;
       if (existing.data) throw new Error('Contract identity is still in use');
       await removeContractFolder(service.storage.from('contracts'), `uploads/${job.contract_id}`);
+      // Until Supabase Storage is retired, a contract can have files in both.
+      if (r2) await removeContractFolder(r2, `uploads/${job.contract_id}`);
       const finished = await service.rpc('finish_contract_storage_cleanup', { p_contract_id: job.contract_id });
       if (finished.error) throw finished.error;
       cleaned++;
@@ -94,10 +104,10 @@ export function maintenanceHandler(dependencies) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return reply({ message: 'Method not allowed' }, 405);
     try {
-      const { service } = await authorize(req, dependencies, true);
+      const { service } = await authorize(req, dependencies, { allowCron: true });
       const { data, error } = await service.rpc('update_contract_expirations');
       if (error) throw error;
-      const cleanup = await cleanupContractDocuments(service);
+      const cleanup = await cleanupContractDocuments(service, null, r2FromEnv(dependencies.env, dependencies.fetch));
       return reply({ ...(data?.[0] || {}), documents_cleaned: cleanup.cleaned, cleanup_pending: cleanup.pending });
     } catch (error) {
       return reply({ message: error.status ? error.message : 'Contract maintenance failed' }, error.status || 500);
@@ -111,7 +121,7 @@ export function deleteContractHandler(dependencies) {
     if (req.method !== 'POST') return reply({ message: 'Method not allowed' }, 405);
     let deleted = false;
     try {
-      const { service, caller } = await authorize(req, dependencies, false);
+      const { service, caller } = await authorize(req, dependencies);
       let body;
       try { body = await req.json(); } catch { throw new HttpError(400, 'Invalid request'); }
       const id = Number(body.contract_id);
@@ -129,7 +139,7 @@ export function deleteContractHandler(dependencies) {
       if (result.error) throw result.error;
       if (!result.data) throw new HttpError(409, 'Contract changed or is unavailable. Reload before deleting.');
       deleted = true;
-      const cleanup = await cleanupContractDocuments(service, id);
+      const cleanup = await cleanupContractDocuments(service, id, r2FromEnv(dependencies.env, dependencies.fetch));
       return reply({ deleted: true, cleanup_pending: cleanup.cleaned !== 1 });
     } catch (error) {
       if (deleted) return reply({ deleted: true, cleanup_pending: true });
