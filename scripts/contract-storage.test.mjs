@@ -114,6 +114,13 @@ test('upload links pin size and type, forbid overwriting, and expose no secret',
   assert.equal(text.includes('very-secret'), false);
 });
 
+test('text uploads declare UTF-8 so Vietnamese is readable in the browser', async () => {
+  for (const [name, type] of [['a.txt', 'text/plain'], ['a.csv', 'text/csv']]) {
+    const { headers } = await (await call({ method: 'POST', body: { path: `uploads/7/${name}`, size: 4 } })).json();
+    assert.equal(headers['content-type'], `${type}; charset=utf-8`);
+  }
+});
+
 test('listing reads every page and keeps the folder shape the interface expects', async () => {
   const r2 = fakeR2({ 'uploads/7/b & c.pdf': 'four', 'uploads/7/a.pdf': 'one', 'uploads/7/Legal/.keep': 'keep', 'uploads/7/z.txt': 'zz', 'uploads/70/no.pdf': 'x' });
   const { files } = await (await call({ role: 'viewer', r2, query: at('uploads/7', 'list') })).json();

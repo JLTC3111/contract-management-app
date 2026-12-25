@@ -2,7 +2,7 @@
  * Attachment upload helpers for the dashboard modals.
  *
  * A contract's files live under `uploads/<contract id>/`, the same convention
- * FileUploader, FileBrowser and the drawer's document list already use.
+ * the drawer's document list already uses.
  */
 import { storageApi } from '../api/contracts';
 import { FILE_CONSTRAINTS } from './constants';

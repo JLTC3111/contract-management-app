@@ -50,7 +50,8 @@ const CONTENT_TYPES = {
   ppt: 'application/vnd.ms-powerpoint',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
-  txt: 'text/plain', csv: 'text/csv', keep: 'text/plain',
+  // Without a charset, browsers show Vietnamese text as garbled characters.
+  txt: 'text/plain; charset=utf-8', csv: 'text/csv; charset=utf-8', keep: 'text/plain',
 };
 /** Derived from the name, so a caller cannot store a document as active HTML. */
 export const contentTypeFor = (path) =>

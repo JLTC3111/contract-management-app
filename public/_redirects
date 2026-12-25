@@ -1,1 +1,4 @@
+# A missing script must not get a page: under the year-long rule in _headers, browsers
+# would keep that page in place of the script. Files that exist are served as they are.
+/assets/*   /missing-file   302
 /*   /index.html                     200
