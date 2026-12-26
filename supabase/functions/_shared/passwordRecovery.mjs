@@ -1,4 +1,5 @@
 import { normalizeRecoveryEmail } from './recoveryEmail.mjs';
+import { keyHeaders } from './supabase-keys.mjs';
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -24,7 +25,7 @@ export function createPasswordRecoveryHandler({ supabaseUrl, anonKey, serviceRol
       // This RPC is executable only by service_role, never anon/authenticated.
       const lookup = await fetchImpl(`${supabaseUrl}/rest/v1/rpc/password_recovery_email`, {
         method: 'POST',
-        headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' },
+        headers: { ...keyHeaders(serviceRoleKey), 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_email: email }),
         signal: AbortSignal.timeout(10000),
       });

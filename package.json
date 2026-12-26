@@ -31,7 +31,7 @@
     "dotenv": "^17.2.1",
     "flubber": "^0.4.2",
     "framer-motion": "^12.23.0",
-    "i18next": "^25.3.1",
+    "i18next": "^26.7.2",
     "jszip": "^3.10.1",
     "lucide-react": "^0.523.0",
     "maath": "^0.10.8",

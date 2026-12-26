@@ -1,4 +1,5 @@
 import { r2FromEnv } from './r2-storage.mjs';
+import { publishableKey, secretKey } from './supabase-keys.mjs';
 
 export const cors = {
   'Content-Type': 'application/json',
@@ -17,8 +18,8 @@ export async function authorize(req, { createClient, env }, { allowCron = false,
   const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') || '')?.[1];
   if (!token) throw new HttpError(401, 'Authentication required');
   const url = env('SUPABASE_URL');
-  const anonKey = env('SUPABASE_ANON_KEY');
-  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  const anonKey = publishableKey(env);
+  const serviceKey = secretKey(env);
   if (!url || !anonKey || !serviceKey) throw new HttpError(500, 'Missing server configuration');
   const service = createClient(url, serviceKey, clientOptions);
   if (allowCron && env('CONTRACT_CRON_SECRET') && token === env('CONTRACT_CRON_SECRET')) return { service };

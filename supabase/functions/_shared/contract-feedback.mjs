@@ -1,3 +1,5 @@
+import { secretKey } from './supabase-keys.mjs';
+
 const cors = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
@@ -49,7 +51,7 @@ export function feedbackHandler({ createClient, env, sendEmail }) {
     try {
       const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') || '')?.[1];
       if (!token) return reply({ code: 'unauthorized' }, 401);
-      const service = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), options);
+      const service = createClient(env('SUPABASE_URL'), secretKey(env), options);
       if (env('CONTRACT_CRON_SECRET') && token === env('CONTRACT_CRON_SECRET')) {
         const body = await req.json().catch(() => null);
         if (body?.action !== 'retry') return reply({ code: 'invalid_request' }, 400);

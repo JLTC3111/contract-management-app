@@ -16,6 +16,9 @@ const assertNoServiceRoleInClientEnv = (mode) => {
     throw new Error('CRON_SECRET must be server-only. Remove VITE_CRON_SECRET from the browser environment.')
   }
   for (const [name, value] of Object.entries(env)) {
+    if (String(value).trim().startsWith('sb_secret_')) {
+      throw new Error(`${name} holds a Supabase secret key. Remove the VITE_ prefix: it must never reach the browser.`)
+    }
     const payload = String(value).split('.')[1]
     if (!payload) continue
     try {

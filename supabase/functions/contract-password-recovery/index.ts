@@ -1,8 +1,11 @@
 import { createPasswordRecoveryHandler } from '../_shared/passwordRecovery.mjs';
+import { publishableKey, secretKey } from '../_shared/supabase-keys.mjs';
+
+const env = (name: string) => Deno.env.get(name);
 
 Deno.serve(createPasswordRecoveryHandler({
-  supabaseUrl: Deno.env.get('SUPABASE_URL'),
-  anonKey: Deno.env.get('SUPABASE_ANON_KEY'),
-  serviceRoleKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+  supabaseUrl: env('SUPABASE_URL'),
+  anonKey: publishableKey(env),
+  serviceRoleKey: secretKey(env),
   redirectTo: 'https://contract.icue.vn/login',
 }));
