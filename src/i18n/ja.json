@@ -146,7 +146,8 @@
     "saving": "保存中...",
     "refresh": "更新",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "retry": "再試行"
   },
   "login": {
     "title": "契約管理システム",
@@ -325,7 +326,17 @@
   "dashboard": {
     "title": "ダッシュボード",
     "approvalRequests": "承認リクエスト",
-    "searchFiles": "ファイル／フォルダを検索...",
+    "searchFiles": "契約名で絞り込み...",
+    "confirmAdvance": "「{{name}}」を{{stage}}に進めますか？",
+    "phaseStarted": "{{phase}}：開始",
+    "phaseCompleted": "{{phase}}：完了",
+    "contractExpired": "契約が期限切れになりました",
+    "approvalPending": "承認待ち",
+    "pendingEditNotice": "承認依頼が保留中です。契約を変更すると依頼は取り消され、再送信が必要になります。",
+    "noticeExpired": "{{name}} は期限切れです",
+    "noticeApproved": "{{name}} が承認されました",
+    "noticeRejected": "{{name}} が却下されました",
+    "noticeSuperseded": "契約が変更されたため、{{name}} の承認依頼は取り消されました",
     "searchContracts": "契約、当事者、担当者を検索…",
     "notifications": "通知",
     "expiringItem": "{{name}} が期限切れ間近",
@@ -370,7 +381,6 @@
       "expiring": "期限切れ間近",
       "pending": "承認待ち"
     },
-    "manageStage": "ステージを管理",
     "overview": "概要",
     "docsAndComments": "ドキュメントとコメント",
     "documents": "ドキュメント",
@@ -382,7 +392,6 @@
     "addComment": "コメントを追加...",
     "postComment": "コメントを投稿",
     "unknownAuthor": "不明",
-    "movedTo": "{{stage}} に移動",
     "editContract": "契約を編集",
     "saveChanges": "変更を保存",
     "valueUsd": "金額（VND）",

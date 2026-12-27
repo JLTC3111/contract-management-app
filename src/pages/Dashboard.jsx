@@ -1,20 +1,21 @@
 import { browserStorage } from '../utils/browserStorage';
-import { canEditContracts } from '../utils/permissions';
+import { canEditContracts, canViewApprovals } from '../utils/permissions';
 // src/pages/Dashboard.jsx
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { approvalsApi, contractsApi } from '../api/contracts';
+import { approvalsApi, contractsApi, notificationsApi } from '../api/contracts';
 import { useUser } from '../hooks/useUser';
 import { getI18nOrFallback, normalizeContractStatus } from '../utils/formatters';
 import { partialSearchMatch } from '../utils/searchUtils';
 import { isContractExpiringSoon } from '../utils/contractMetrics';
 import { saveContractEdit } from '../utils/contractRecovery';
 import {
-  APPROVAL_STAGES,
   getContractStage,
   getNextStage,
+  getStageLabel,
+  isInForce,
   stageUpdatePayload,
 } from '../utils/stages';
 import DashboardHeader from '../components/dashboard/DashboardHeader';
@@ -28,6 +29,14 @@ import EditContractModal from '../components/dashboard/EditContractModal';
 import RetryNotice from '../components/common/RetryNotice';
 import { useRevalidate } from '../hooks/useRevalidate';
 import '../components/dashboard/dashboard.css';
+
+/** Titles the database writes, and how the bell words them. */
+const NOTICE_KEYS = {
+  'Contract Expired': 'dashboard.noticeExpired',
+  'Contract Approved': 'dashboard.noticeApproved',
+  'Contract Rejected': 'dashboard.noticeRejected',
+  'Approval Request Cancelled': 'dashboard.noticeSuperseded',
+};
 
 /** Filters survive reloads and navigation, not just tab switches. */
 const FILTERS_KEY = 'ledger.filters';
@@ -45,6 +54,7 @@ const Dashboard = () => {
   const { user } = useUser() ?? {};
   const navigate = useNavigate();
   const canEdit = canEditContracts(user);
+  const seesApprovals = canViewApprovals(user);
 
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -69,6 +79,13 @@ const Dashboard = () => {
   const [editing, setEditing] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const loadGeneration = useRef(0);
+  /** Open approval requests, the same records /approvals lists. Not derived from
+      contract stage: a contract can be in flight with no request filed.
+      undefined until loaded, null when the read failed. */
+  const [pendingRequests, setPendingRequests] = useState();
+  const pendingCount = pendingRequests?.length;
+  /** Unread notifications; undefined and null as above. */
+  const [notices, setNotices] = useState();
 
   useEffect(() => {
     browserStorage.setItem(FILTERS_KEY, JSON.stringify({
@@ -78,6 +95,31 @@ const Dashboard = () => {
 
   const load = useCallback(async () => {
     const request = ++loadGeneration.current;
+    const loadPending = async () => {
+      // Their empty answer would read as "none waiting".
+      if (!seesApprovals) { setPendingRequests(undefined); return; }
+      try {
+        const pending = await approvalsApi.getPending();
+        if (request === loadGeneration.current) setPendingRequests(pending);
+      } catch (err) {
+        if (request !== loadGeneration.current) return;
+        console.error('Error fetching approval requests:', err);
+        setPendingRequests(null);
+      }
+    };
+    const loadNotices = async () => {
+      try {
+        const unread = await notificationsApi.getUnread(user?.id);
+        if (request === loadGeneration.current) setNotices(unread);
+      } catch (err) {
+        if (request !== loadGeneration.current) return;
+        console.error('Error fetching notifications:', err);
+        setNotices(null);
+      }
+    };
+    // These handle their own errors and never hold up the contract list.
+    loadPending();
+    loadNotices();
     try {
       const data = await contractsApi.getAll({ orderBy: 'updated_at', ascending: false });
       if (request !== loadGeneration.current) return;
@@ -92,7 +134,7 @@ const Dashboard = () => {
       console.error('Error fetching contracts:', err.message);
       setLoadError(err.message || 'Could not load contracts');
     }
-  }, []);
+  }, [user?.id, seesApprovals]);
   useRevalidate(() => { if (!busy) return load(); });
 
   useEffect(() => {
@@ -106,19 +148,15 @@ const Dashboard = () => {
 
   const expiring = useMemo(() => contracts.filter(isContractExpiringSoon), [contracts]);
 
-  const pendingApproval = useMemo(
-    () => contracts.filter((c) => APPROVAL_STAGES.includes(getContractStage(c))),
-    [contracts]
-  );
-
   const totals = useMemo(() => ({
     total: contracts.length,
+    // Signed contracts still in force, not everything in the pipeline.
     activeValue: contracts
-      .filter((c) => !['expired', 'completed'].includes(c.status))
+      .filter(isInForce)
       .reduce((sum, c) => sum + (Number(c.contract_value) || 0), 0),
     expiring: expiring.length,
-    pending: pendingApproval.length,
-  }), [contracts, expiring, pendingApproval]);
+    pending: pendingCount ?? '—',
+  }), [contracts, expiring, pendingCount]);
 
   /** What the row actually shows: the translated title where one exists. */
   const titleOf = useCallback(
@@ -133,7 +171,8 @@ const Dashboard = () => {
       partialSearchMatch(titleOf(c), needle) || partialSearchMatch(c.title, needle)
     );
 
-    if (query && !matchesTitle(query) && !partialSearchMatch(c.client_name, query)) {
+    if (query && !matchesTitle(query) && !partialSearchMatch(c.client_name, query)
+      && !partialSearchMatch(c.author, query)) {
       return false;
     }
     // The filter-row search matches on name only, per spec.
@@ -147,6 +186,24 @@ const Dashboard = () => {
     () => contracts.find((c) => c.id === drawerId) || null,
     [contracts, drawerId]
   );
+
+  const hasPendingApproval = useCallback(
+    (c) => !!c && !!pendingRequests?.some((r) => String(r.contract_id) === String(c.id)),
+    [pendingRequests]
+  );
+
+  /** Expiry notices for contracts since renewed or removed no longer apply. */
+  const visibleNotices = useMemo(() => notices && notices.flatMap((notice) => {
+    const contract = contracts.find((c) => c.id === notice.contract_id);
+    if (!contract || (notice.title === 'Contract Expired' && contract.status !== 'expired')) return [];
+    const key = NOTICE_KEYS[notice.title];
+    return [{ ...notice, label: key ? t(key, notice.message, { name: titleOf(contract) }) : notice.message }];
+  }), [notices, contracts, t, titleOf]);
+
+  /** The bell may only say "nothing" once everything it draws on has loaded. */
+  const bellSources = [notices, seesApprovals ? pendingRequests : [], loadError ? null : contracts];
+  const bellStatus = bellSources.includes(null) ? 'failed'
+    : loading || bellSources.includes(undefined) ? 'loading' : 'ready';
 
   const toggleRow = (id) => setSelected((prev) => {
     const next = new Set(prev);
@@ -165,6 +222,12 @@ const Dashboard = () => {
       .map((c) => ({ contract: c, next: getNextStage(getContractStage(c)) }))
       .filter((x) => x.next);
     if (movable.length === 0) return;
+    const question = movable.map(({ contract, next }) => t('dashboard.confirmAdvance', 'Move "{{name}}" to {{stage}}?', {
+      name: titleOf(contract), stage: getStageLabel(t, next),
+    }));
+    if (movable.some(({ contract }) => hasPendingApproval(contract))) question.push(t('dashboard.pendingEditNotice',
+      'An approval request is pending. Changing the contract cancels it, and you will need to send a new one.'));
+    if (!window.confirm(question.join('\n\n'))) return;
 
     setBusy(true);
     try {
@@ -273,6 +336,14 @@ const Dashboard = () => {
       navigate('/approvals');
       return;
     }
+    if (event.type === 'notice') {
+      const { notice } = event;
+      setDrawerId(notice.contract_id);
+      notificationsApi.markRead(notice.id)
+        .then(() => setNotices((rows) => rows && rows.filter((row) => row.id !== notice.id)))
+        .catch((err) => console.error('Could not mark notification as read:', err));
+      return;
+    }
     setDrawerId(event.contract.id);
   };
 
@@ -282,11 +353,13 @@ const Dashboard = () => {
         query={query}
         onQueryChange={setQuery}
         expiring={expiring}
-        pendingCount={pendingApproval.length}
+        notices={visibleNotices}
+        pendingCount={pendingCount}
+        bellStatus={bellStatus}
         bellOpen={bellOpen}
         onBellToggle={setBellOpen}
         onNotificationClick={handleNotification}
-        approvalsCount={pendingApproval.length}
+        approvalsCount={pendingCount ?? '—'}
         onApprovals={() => navigate('/approvals')}
         onNew={canEdit ? () => navigate('/new') : undefined}
       />
@@ -348,6 +421,7 @@ const Dashboard = () => {
             key="drawer"
             contract={drawerContract}
             busy={busy}
+            approvalPending={hasPendingApproval(drawerContract)}
             onClose={() => setDrawerId(null)}
             onAdvance={(c) => advance([c])}
             onEdit={(c) => { if (canEdit) setEditing(c); }}
@@ -362,6 +436,7 @@ const Dashboard = () => {
             key="edit"
             contract={editing}
             busy={busy}
+            approvalPending={hasPendingApproval(editing)}
             onCancel={() => setEditing(null)}
             onSave={handleSave}
           />

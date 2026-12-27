@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { useUser } from '../hooks/useUser';
 import { contractsApi } from '../api/contracts';
 import ContractAnalytics from '../components/ContractAnalytics';
+import RetryNotice from '../components/common/RetryNotice';
 import HeaderAppSwitcher from '../components/layout/HeaderAppSwitcher';
 import '../components/dashboard/dashboard.css';
 
@@ -19,6 +19,7 @@ const ContractLifecycleManager = () => {
   const { user } = useUser();
   const [allContracts, setAllContracts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   const fetchAllContracts = useCallback(async () => {
     if (!user) return;
@@ -26,13 +27,14 @@ const ContractLifecycleManager = () => {
     try {
       const data = await contractsApi.getAll({ orderBy: 'updated_at', ascending: false });
       setAllContracts(data || []);
+      setLoadError(null);
     } catch (error) {
       console.error('Error fetching contracts:', error);
-      toast.error(t('lifecycle.failedToLoadContractsForAnalytics'));
+      setLoadError(error);
     } finally {
       setLoading(false);
     }
-  }, [user, t]);
+  }, [user]);
 
   useEffect(() => { fetchAllContracts(); }, [fetchAllContracts]);
 
@@ -58,11 +60,15 @@ const ContractLifecycleManager = () => {
         <HeaderAppSwitcher />
       </header>
 
-      <ContractAnalytics
-        contracts={allContracts}
-        loading={loading}
-        onRefresh={fetchAllContracts}
-      />
+      {loadError && <RetryNotice onRetry={fetchAllContracts} />}
+      {/* Zeros would read as "no contracts" when nothing could be loaded. */}
+      {(!loadError || allContracts.length > 0) && (
+        <ContractAnalytics
+          contracts={allContracts}
+          loading={loading}
+          onRefresh={fetchAllContracts}
+        />
+      )}
     </div>
   );
 };

@@ -146,7 +146,8 @@
     "saving": "กำลังบันทึก...",
     "refresh": "รีเฟรช",
     "previous": "ก่อนหน้า",
-    "next": "ถัดไป"
+    "next": "ถัดไป",
+    "retry": "ลองอีกครั้ง"
   },
   "login": {
     "title": "ผู้จัดการสัญญา",
@@ -325,7 +326,17 @@
   "dashboard": {
     "title": "แดชบอร์ด",
     "approvalRequests": "คำขออนุมัติ",
-    "searchFiles": "ค้นหาไฟล์/โฟลเดอร์...",
+    "searchFiles": "กรองตามชื่อสัญญา...",
+    "confirmAdvance": "ย้าย \"{{name}}\" ไปยัง {{stage}} หรือไม่?",
+    "phaseStarted": "{{phase}}: เริ่มแล้ว",
+    "phaseCompleted": "{{phase}}: เสร็จสิ้น",
+    "contractExpired": "สัญญาหมดอายุ",
+    "approvalPending": "รอการอนุมัติ",
+    "pendingEditNotice": "มีคำขออนุมัติที่รอดำเนินการ หากแก้ไขสัญญา คำขอจะถูกยกเลิกและต้องส่งใหม่",
+    "noticeExpired": "{{name}} หมดอายุแล้ว",
+    "noticeApproved": "{{name}} ได้รับการอนุมัติ",
+    "noticeRejected": "{{name}} ถูกปฏิเสธ",
+    "noticeSuperseded": "คำขออนุมัติสำหรับ {{name}} ถูกยกเลิกเนื่องจากสัญญามีการเปลี่ยนแปลง",
     "searchContracts": "ค้นหาสัญญา คู่สัญญา ผู้รับผิดชอบ…",
     "notifications": "การแจ้งเตือน",
     "expiringItem": "{{name}} กำลังจะหมดอายุ",
@@ -370,7 +381,6 @@
       "expiring": "ใกล้หมดอายุ",
       "pending": "รออนุมัติ"
     },
-    "manageStage": "จัดการขั้นตอน",
     "overview": "ภาพรวม",
     "docsAndComments": "เอกสารและความคิดเห็น",
     "documents": "เอกสาร",
@@ -382,7 +392,6 @@
     "addComment": "เพิ่มความคิดเห็น...",
     "postComment": "ส่งความคิดเห็น",
     "unknownAuthor": "ไม่ทราบ",
-    "movedTo": "ย้ายไปยัง {{stage}}",
     "editContract": "แก้ไขสัญญา",
     "saveChanges": "บันทึกการเปลี่ยนแปลง",
     "valueUsd": "มูลค่า (VND)",

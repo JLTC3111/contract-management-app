@@ -10,6 +10,7 @@ import {
 import PhaseProgressOverview from './phase-management/PhaseProgressOverview';
 import PhaseLifecycle from './phase-management/PhaseLifecycle';
 import PhaseCard from './phase-management/PhaseCard';
+import RetryNotice from './common/RetryNotice';
 import PhaseConfirmModal from './phase-management/PhaseConfirmModal';
 import './phase-management/phases.css';
 
@@ -23,6 +24,7 @@ const PhaseManagement = ({ contractId, onUpdate }) => {
   const [expandedPhases, setExpandedPhases] = useState(new Set());
   const [newTaskInputs, setNewTaskInputs] = useState({});
   const [showConfirmModal, setShowConfirmModal] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const containerRef = useRef(null);
   const phaseRefs = useRef([]);
@@ -35,6 +37,7 @@ const PhaseManagement = ({ contractId, onUpdate }) => {
   const fetchContractPhases = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
 
       // Everything here goes through phasesApi rather than supabase directly:
       // demo mode keeps its phases in localStorage, and a raw query would look
@@ -97,7 +100,7 @@ const PhaseManagement = ({ contractId, onUpdate }) => {
       }
     } catch (error) {
       console.error('Error fetching contract phases:', error);
-      toast.error(t('phaseManagement.errors.failedToLoad', 'Failed to load phases'));
+      setLoadError(error);
     } finally {
       setLoading(false);
     }
@@ -131,6 +134,8 @@ const PhaseManagement = ({ contractId, onUpdate }) => {
       setPhases(data);
       if (data?.[0]) setExpandedPhases(new Set([data[0].id]));
       toast.success(t('phaseManagement.initialized', 'Phases initialized'));
+      // The page header draws its own copy of the phases.
+      if (onUpdate) onUpdate();
     } catch (error) {
       console.error('Error initializing phases:', error);
       toast.error(t('phaseManagement.errors.failedToInitialize', 'Failed to initialize phases'));
@@ -273,6 +278,8 @@ const PhaseManagement = ({ contractId, onUpdate }) => {
   if (loading) {
     return <p className="phase-empty">{t('phaseManagement.loading', 'Loading phases...')}</p>;
   }
+
+  if (loadError) return <RetryNotice onRetry={fetchContractPhases} />;
 
   return (
     <div ref={containerRef} className="phase-body">

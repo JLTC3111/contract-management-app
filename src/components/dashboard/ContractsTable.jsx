@@ -6,7 +6,7 @@ import {
   formatMonthYear,
   getI18nOrFallback,
 } from '../../utils/formatters';
-import { getContractStage } from '../../utils/stages';
+import { getContractStage, isRejected } from '../../utils/stages';
 import { StageTag, CategoryTag } from './StageTag';
 
 const shortDate = (value, locale) => (value ? formatMonthYear(value, locale) : '—');
@@ -83,7 +83,7 @@ const ContractsTable = ({ contracts, selected, onToggle, onToggleAll, onOpen, on
                 </span>
               </td>
               <td className="col-category"><CategoryTag category={c.category} /></td>
-              <td className="col-stage"><StageTag stage={getContractStage(c)} /></td>
+              <td className="col-stage"><StageTag stage={getContractStage(c)} rejected={isRejected(c)} /></td>
               <td className="col-owner">{c.author || '—'}</td>
               <td className="col-value ledger-table__num">
                 {c.contract_value

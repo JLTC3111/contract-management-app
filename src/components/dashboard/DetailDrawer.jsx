@@ -21,8 +21,10 @@ import {
   getNextStage,
   getStageColor,
   getStageLabel,
+  isRejected,
 } from '../../utils/stages';
 import { getCategoryLabel } from '../../utils/constants';
+import { contractActivity } from '../../utils/activity';
 import { StageTag } from './StageTag';
 import DraftNotice from '../common/DraftNotice';
 import RetryNotice from '../common/RetryNotice';
@@ -30,8 +32,7 @@ import { useDraftRecovery } from '../../hooks/useDraftRecovery';
 import { useRevalidate } from '../../hooks/useRevalidate';
 
 /**
- * Right-side overlay. The activity feed is derived from `contract_phases`, which
- * is where this app already records a contract's movement.
+ * Right-side overlay. The activity feed lists only recorded events.
  */
 const DetailDrawer = ({
   contract,
@@ -42,6 +43,7 @@ const DetailDrawer = ({
   onSendForApproval,
   onOpenRecord,
   busy,
+  approvalPending = false,
   // True while the edit modal is stacked on top: Escape and backdrop clicks
   // belong to that layer, so the drawer must ignore them.
   suppressDismiss = false,
@@ -51,7 +53,7 @@ const DetailDrawer = ({
   const { user } = useUser() ?? {};
   const canEdit = canEditContracts(user);
   const [tab, setTab] = useState('overview');
-  const [timeline, setTimeline] = useState([]);
+  const [phaseRows, setPhaseRows] = useState([]);
   const folder = useStorageFolder(`uploads/${contract.id}`);
   const documents = folder.files;
   const [comments, setComments] = useState([]);
@@ -68,7 +70,8 @@ const DetailDrawer = ({
   const stage = getContractStage(contract);
   const next = getNextStage(stage);
   const title = getI18nOrFallback(t, contract, 'title_i18n', 'title');
-  const canSendForApproval = canEdit && APPROVAL_REQUESTABLE_STAGES.includes(stage);
+  const timeline = contractActivity(t, contract, phaseRows);
+  const canSendForApproval = canEdit && !approvalPending && APPROVAL_REQUESTABLE_STAGES.includes(stage);
 
   const loadActivity = useCallback(async () => {
       const request = ++generation.current;
@@ -78,12 +81,7 @@ const DetailDrawer = ({
       ]);
       if (request !== generation.current) return;
       setActivityError(phases.status === 'rejected' ? phases.reason : notes.status === 'rejected' ? notes.reason : null);
-      if (phases.status === 'fulfilled') setTimeline((phases.value || []).map((p) => ({
-        id: p.id,
-        name: p.name,
-        status: p.status,
-        date: p.end_date || p.start_date || p.created_at || null,
-      })));
+      if (phases.status === 'fulfilled') setPhaseRows(phases.value || []);
       if (notes.status === 'fulfilled') setComments(notes.value || []);
   }, [contract.id]);
   useEffect(() => { loadActivity(); return () => { generation.current += 1; }; }, [loadActivity]);
@@ -189,7 +187,7 @@ const DetailDrawer = ({
             <X size={18} />
           </button>
           <h2 className="ledger-drawer__title">{title || '—'}</h2>
-          <StageTag stage={stage} />
+          <StageTag stage={stage} rejected={isRejected(contract)} />
         </header>
 
         {/* The drawer is a summary; everything it leaves out is one click away. */}
@@ -208,11 +206,12 @@ const DetailDrawer = ({
             className="ledger-btn ledger-btn--primary"
             onClick={() => { if (canEdit) onAdvance(contract); }}
             disabled={!canEdit || !next || busy}
-            title={next
-              ? t('dashboard.advanceTo', 'Advance to {{stage}}', { stage: getStageLabel(t, next) })
-              : t('dashboard.noNextStage', 'No further stage')}
           >
-            <ChevronsRight size={14} /> {t('dashboard.manageStage', 'Manage stage')}
+            <ChevronsRight size={14} /> {next
+              ? t('dashboard.advanceTo', 'Advance to {{stage}}', { stage: getStageLabel(t, next) })
+              : stage === 'expiring_soon'
+                ? t('dashboard.advanceStage', 'Advance stage')
+                : t('dashboard.noNextStage', 'No further stage')}
           </button>
           <button type="button" className="ledger-btn ledger-btn--ghost" onClick={() => { if (canEdit) onEdit(contract); }} disabled={!canEdit || busy}>
             <Pencil size={14} /> {t('buttons.edit', 'Edit')}
@@ -271,12 +270,12 @@ const DetailDrawer = ({
                   <li key={entry.id} className="ledger-timeline__item">
                     <span
                       className="ledger-timeline__dot"
-                      style={{ '--tag-color': entry.status === 'completed'
+                      style={{ '--tag-color': entry.done
                         ? getStageColor('executed')
                         : getStageColor('draft') }}
                     />
                     <span className="ledger-timeline__name">
-                      {t('dashboard.movedTo', 'Moved to {{stage}}', { stage: entry.name })}
+                      {entry.name}
                     </span>
                     <span className="ledger-timeline__date">
                       {entry.date ? formatDate(entry.date, {}, i18n.language) : '—'}
@@ -314,11 +313,13 @@ const DetailDrawer = ({
               className="ledger-btn ledger-btn--primary ledger-btn--block"
               onClick={sendForApproval}
               disabled={!canSendForApproval || sending || busy}
-              title={canSendForApproval
+              title={canSendForApproval || approvalPending
                 ? undefined
                 : t('dashboard.approvalNotAllowed', 'Executed and expired contracts cannot be sent for approval.')}
             >
-              {t('dashboard.sendForApproval', 'Send for approval')}
+              {approvalPending
+                ? t('dashboard.approvalPending', 'Awaiting approval')
+                : t('dashboard.sendForApproval', 'Send for approval')}
             </button>
 
             <h3 className="ledger-drawer__section">{t('dashboard.comments', 'Comments')}</h3>

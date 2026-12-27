@@ -109,7 +109,8 @@ const PhaseCard = ({
                   type="checkbox"
                   checked={task.completed}
                   onChange={() => onToggleTask(phase.id, task.id)}
-                  disabled={readOnly || phase.status === 'pending'}
+                  // Unticking inside a completed phase would leave it completed; reopen it first.
+                  disabled={readOnly || phase.status === 'pending' || phase.status === 'completed'}
                   aria-label={taskText(task)}
                 />
                 <span className="phase-task__text">

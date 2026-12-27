@@ -146,7 +146,8 @@
     "saving": "Guardando...",
     "refresh": "Actualizar",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "retry": "Reintentar"
   },
   "login": {
     "title": "Gestor de Contratos",
@@ -325,7 +326,17 @@
   "dashboard": {
     "title": "Panel de control",
     "approvalRequests": "Solicitudes de aprobación",
-    "searchFiles": "Buscar archivos/carpetas...",
+    "searchFiles": "Filtrar por nombre del contrato...",
+    "confirmAdvance": "¿Mover \"{{name}}\" a {{stage}}?",
+    "phaseStarted": "{{phase}}: iniciada",
+    "phaseCompleted": "{{phase}}: completada",
+    "contractExpired": "Contrato vencido",
+    "approvalPending": "Pendiente de aprobación",
+    "pendingEditNotice": "Hay una solicitud de aprobación pendiente. Si cambia el contrato, se cancelará y tendrá que enviar otra.",
+    "noticeExpired": "{{name}} ha vencido",
+    "noticeApproved": "{{name}} fue aprobado",
+    "noticeRejected": "{{name}} fue rechazado",
+    "noticeSuperseded": "La solicitud de aprobación de {{name}} se canceló porque el contrato cambió",
     "searchContracts": "Buscar contratos, partes, responsables…",
     "notifications": "Notificaciones",
     "expiringItem": "{{name}} está por vencer",
@@ -370,7 +381,6 @@
       "expiring": "Por vencer",
       "pending": "Pendiente de aprobación"
     },
-    "manageStage": "Gestionar etapa",
     "overview": "Resumen",
     "docsAndComments": "Documentos y comentarios",
     "documents": "Documentos",
@@ -382,7 +392,6 @@
     "addComment": "Añadir un comentario...",
     "postComment": "Publicar comentario",
     "unknownAuthor": "Desconocido",
-    "movedTo": "Movido a {{stage}}",
     "editContract": "Editar contrato",
     "saveChanges": "Guardar cambios",
     "valueUsd": "Valor (VND)",

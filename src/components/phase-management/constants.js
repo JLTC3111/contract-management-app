@@ -135,12 +135,15 @@ export const getTaskTranslationKey = (taskText) => TASK_TRANSLATION_MAP[taskText
 
 /**
  * One phase, normalised to the three states the stepper and the tags draw:
- * done, active (started but unfinished), todo. Progress is trusted alongside the
- * status column, so a phase left at 100% still reads as done.
+ * done, active (started but unfinished), todo. Done needs the phase to be closed
+ * and nothing left in it: a reopened phase can still have every task ticked.
  */
 export const phaseState = (phase) => {
   if (!phase) return 'todo';
-  if (phase.status === 'completed' || phase.progress >= 100) return 'done';
+  if (phase.status === 'completed') {
+    // Seeded demo phases carry no progress.
+    return (phase.progress ?? 100) >= 100 ? 'done' : 'active';
+  }
   // 'in_progress' is what the seeded demo rows use for 'active'.
   if (phase.status === 'active' || phase.status === 'in_progress') return 'active';
   return (phase.progress ?? 0) > 0 ? 'active' : 'todo';

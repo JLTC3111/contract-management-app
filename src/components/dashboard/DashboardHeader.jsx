@@ -39,7 +39,9 @@ const DashboardHeader = ({
   query,
   onQueryChange,
   expiring,
+  notices,
   pendingCount,
+  bellStatus,
   bellOpen,
   onBellToggle,
   onNotificationClick,
@@ -52,7 +54,7 @@ const DashboardHeader = ({
   const bellRef = useRef(null);
   const langRef = useRef(null);
   const [langOpen, setLangOpen] = useState(false);
-  const unread = expiring.length > 0 || pendingCount > 0;
+  const unread = expiring.length > 0 || pendingCount > 0 || notices?.length > 0;
   const currentLang = languageFor(i18n.language);
 
   useEffect(() => {
@@ -143,6 +145,19 @@ const DashboardHeader = ({
                   </span>
                 </button>
               ))}
+              {notices?.map((notice) => (
+                <button
+                  key={`notice-${notice.id}`}
+                  type="button"
+                  className="ledger-notifications__item"
+                  onClick={() => onNotificationClick({ type: 'notice', notice })}
+                >
+                  {notice.label}
+                  <span className="ledger-notifications__meta">
+                    {formatDate(notice.created_at, {}, i18n.language)}
+                  </span>
+                </button>
+              ))}
               {pendingCount > 0 && (
                 <button
                   type="button"
@@ -152,9 +167,13 @@ const DashboardHeader = ({
                   {t('dashboard.pendingApproval', '{{count}} pending approval', { count: pendingCount })}
                 </button>
               )}
-              {!unread && (
+              {(bellStatus !== 'ready' || !unread) && (
                 <span className="ledger-notifications__empty">
-                  {t('dashboard.allClear', 'Nothing needs attention.')}
+                  {bellStatus === 'failed'
+                    ? t('recovery.loadFailed', 'Could not load this information. Please try again.')
+                    : bellStatus === 'loading'
+                      ? t('dashboard.loading', 'Loading...')
+                      : t('dashboard.allClear', 'Nothing needs attention.')}
                 </span>
               )}
             </Motion.div>

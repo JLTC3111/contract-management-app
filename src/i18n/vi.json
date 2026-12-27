@@ -147,7 +147,8 @@
     "saving": "Đang lưu...",
     "refresh": "Làm mới",
     "previous": "Trước",
-    "next": "Sau"
+    "next": "Sau",
+    "retry": "Thử lại"
   },
   "login": {
     "title": "Quản Lý Hợp Đồng",
@@ -326,7 +327,17 @@
   "dashboard": {
     "title": "Bảng điều khiển",
     "approvalRequests": "Yêu cầu phê duyệt",
-    "searchFiles": "Tìm tệp/thư mục...",
+    "searchFiles": "Lọc theo tên hợp đồng...",
+    "confirmAdvance": "Chuyển \"{{name}}\" sang {{stage}}?",
+    "phaseStarted": "{{phase}}: đã bắt đầu",
+    "phaseCompleted": "{{phase}}: đã hoàn thành",
+    "contractExpired": "Hợp đồng đã hết hạn",
+    "approvalPending": "Đang chờ phê duyệt",
+    "pendingEditNotice": "Có một yêu cầu phê duyệt đang chờ. Thay đổi hợp đồng sẽ hủy yêu cầu này và bạn cần gửi yêu cầu mới.",
+    "noticeExpired": "{{name}} đã hết hạn",
+    "noticeApproved": "{{name}} đã được phê duyệt",
+    "noticeRejected": "{{name}} đã bị từ chối",
+    "noticeSuperseded": "Yêu cầu phê duyệt cho {{name}} đã bị hủy vì hợp đồng đã thay đổi",
     "searchContracts": "Tìm hợp đồng, đối tác, người phụ trách…",
     "notifications": "Thông báo",
     "expiringItem": "{{name}} sắp hết hạn",
@@ -371,7 +382,6 @@
       "expiring": "Sắp hết hạn",
       "pending": "Chờ phê duyệt"
     },
-    "manageStage": "Quản lý giai đoạn",
     "overview": "Tổng quan",
     "docsAndComments": "Tài liệu & bình luận",
     "documents": "Tài liệu",
@@ -383,7 +393,6 @@
     "addComment": "Thêm bình luận...",
     "postComment": "Đăng bình luận",
     "unknownAuthor": "Không rõ",
-    "movedTo": "Chuyển sang {{stage}}",
     "editContract": "Sửa hợp đồng",
     "saveChanges": "Lưu thay đổi",
     "valueUsd": "Giá trị (VND)",

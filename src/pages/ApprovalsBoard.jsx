@@ -6,9 +6,9 @@ import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useUser } from '../hooks/useUser';
 import { approvalsApi, contractsApi } from '../api/contracts';
-import { getContractStage } from '../utils/stages';
+import { getContractStage, isRejected } from '../utils/stages';
 import { formatDate, getI18nOrFallback } from '../utils/formatters';
-import { canDecideApproval } from '../utils/permissions';
+import { canDecideApproval, canViewApprovals } from '../utils/permissions';
 import { StageTag } from '../components/dashboard/StageTag';
 import RetryNotice from '../components/common/RetryNotice';
 import HeaderAppSwitcher from '../components/layout/HeaderAppSwitcher';
@@ -16,8 +16,6 @@ import DraftNotice from '../components/common/DraftNotice';
 import { draftKey, readDraft, useDraftRecovery } from '../hooks/useDraftRecovery';
 import { useRevalidate } from '../hooks/useRevalidate';
 import '../components/dashboard/dashboard.css';
-
-const CAN_VIEW = ['admin', 'approver', 'editor'];
 
 function ApprovalResponseDraft({ accountId, requestId, value, onChange, recoveryRef, disabled }) {
   const { t } = useTranslation();
@@ -57,7 +55,7 @@ const ApprovalsBoard = () => {
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const canView = !!user && CAN_VIEW.includes(user.role);
+  const canView = canViewApprovals(user);
   const [deciding, setDeciding] = useState(null);
   const decisionInFlight = useRef(false);
   const [loadError, setLoadError] = useState(null);
@@ -315,7 +313,7 @@ const ApprovalsBoard = () => {
                     <dl className="ledger-approvals__facts">
                       <div className="ledger-approvals__fact">
                         <dt>{t('status_label')}</dt>
-                        <dd><StageTag stage={getContractStage(request.contracts)} /></dd>
+                        <dd><StageTag stage={getContractStage(request.contracts)} rejected={isRejected(request.contracts)} /></dd>
                       </div>
                       <div className="ledger-approvals__fact">
                         <dt>{t('table.lastUpdated', 'Last Updated')}</dt>

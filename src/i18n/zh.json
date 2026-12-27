@@ -135,7 +135,8 @@
     "saving": "保存中...",
     "refresh": "刷新",
     "previous": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "retry": "重试"
   },
   "login": {
     "title": "合同管理器",
@@ -314,7 +315,17 @@
   "dashboard": {
     "title": "仪表板",
     "approvalRequests": "审批请求",
-    "searchFiles": "搜索文件/文件夹...",
+    "searchFiles": "按合同名称筛选...",
+    "confirmAdvance": "将“{{name}}”移至{{stage}}？",
+    "phaseStarted": "{{phase}}：已开始",
+    "phaseCompleted": "{{phase}}：已完成",
+    "contractExpired": "合同已过期",
+    "approvalPending": "等待审批",
+    "pendingEditNotice": "有一个审批请求待处理。更改合同会取消该请求，您需要重新提交。",
+    "noticeExpired": "{{name}} 已过期",
+    "noticeApproved": "{{name}} 已获批准",
+    "noticeRejected": "{{name}} 已被拒绝",
+    "noticeSuperseded": "由于合同已更改，{{name}} 的审批请求已取消",
     "searchContracts": "搜索合同、当事方、负责人…",
     "notifications": "通知",
     "expiringItem": "{{name}} 即将到期",
@@ -359,7 +370,6 @@
       "expiring": "即将到期",
       "pending": "待审批"
     },
-    "manageStage": "管理阶段",
     "overview": "概览",
     "docsAndComments": "文档与评论",
     "documents": "文档",
@@ -371,7 +381,6 @@
     "addComment": "添加评论...",
     "postComment": "发表评论",
     "unknownAuthor": "未知",
-    "movedTo": "移至{{stage}}",
     "editContract": "编辑合同",
     "saveChanges": "保存更改",
     "valueUsd": "金额（VND）",
