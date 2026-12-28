@@ -14,6 +14,7 @@ import {
   approvalsApi,
   commentsApi,
   contractsApi,
+  phasesApi,
   storageApi,
 } from '../api/contracts';
 import { useUser } from '../hooks/useUser';
@@ -25,11 +26,11 @@ import {
   getI18nOrFallback,
 } from '../utils/formatters';
 import {
-  ADVANCEABLE_STAGES,
   APPROVAL_REQUESTABLE_STAGES,
   getContractStage,
-  getStageLabel,
+  isRejected,
 } from '../utils/stages';
+import { contractActivity } from '../utils/activity';
 import { getCategoryLabel } from '../utils/constants';
 import { sanitizeFileName } from '../utils/uploads';
 import { StageTag } from '../components/dashboard/StageTag';
@@ -66,6 +67,11 @@ const ContractRecord = () => {
   const [commentsError, setCommentsError] = useState(null);
   const loadGeneration = useRef(0);
   const commentsGeneration = useRef(0);
+  const [phases, setPhases] = useState([]);
+  const [phasesError, setPhasesError] = useState(null);
+  /** The open approval request: null when there is none, undefined when unknown. */
+  const [pendingRequest, setPendingRequest] = useState(undefined);
+  const contextGeneration = useRef(0);
   const commentRecovery = useDraftRecovery({
     accountId: user?.id, scope: `comment:${contractId}`, value: commentText,
     dirty: !!commentText.trim(), onRestore: (text) => { if (typeof text === 'string') setCommentText(text); },
@@ -100,9 +106,23 @@ const ContractRecord = () => {
     } catch (error) { if (request === commentsGeneration.current) setCommentsError(error); }
   }, [contractId]);
 
+  /** Phases feed Activity; the open request decides what can be sent. */
+  const loadContext = useCallback(async () => {
+    const request = ++contextGeneration.current;
+    const [phaseRows, open] = await Promise.allSettled([
+      phasesApi.getByContractId(contractId),
+      approvalsApi.getPendingByContractId(contractId),
+    ]);
+    if (request !== contextGeneration.current) return;
+    setPhasesError(phaseRows.status === 'rejected' ? phaseRows.reason : null);
+    if (phaseRows.status === 'fulfilled') setPhases(phaseRows.value || []);
+    setPendingRequest(open.status === 'fulfilled' ? open.value : undefined);
+  }, [contractId]);
+
+  useEffect(() => { loadContext(); return () => { contextGeneration.current += 1; }; }, [loadContext]);
   useEffect(() => { loadContract(); return () => { loadGeneration.current += 1; }; }, [loadContract]);
   useEffect(() => { loadComments(); return () => { commentsGeneration.current += 1; }; }, [loadComments]);
-  useRevalidate(() => { if (!busy) return Promise.all([loadContract(), loadComments()]); });
+  useRevalidate(() => { if (!busy) return Promise.all([loadContract(), loadComments(), loadContext()]); });
 
   useEffect(() => {
     if (contractId) browserStorage.setItem(LAST_RECORD_KEY, String(contractId));
@@ -110,25 +130,9 @@ const ContractRecord = () => {
 
   const stage = getContractStage(contract);
   const title = contract ? getI18nOrFallback(t, contract, 'title_i18n', 'title') : '';
-  const canSendForApproval = canEdit && APPROVAL_REQUESTABLE_STAGES.includes(stage);
+  const canSendForApproval = canEdit && !pendingRequest && APPROVAL_REQUESTABLE_STAGES.includes(stage);
 
-  /**
-   * Activity, derived from where the contract sits in the stage order: every
-   * stage up to and including the current one has been passed through. Only the
-   * latest move has a date the row actually knows, so earlier ones show none.
-   */
-  const activity = useMemo(() => {
-    const reached = ADVANCEABLE_STAGES.indexOf(stage);
-    const passed = reached === -1 ? [stage] : ADVANCEABLE_STAGES.slice(0, reached + 1);
-    return passed
-      .map((s, i) => ({
-        stage: s,
-        date: i === passed.length - 1
-          ? contract?.updated_at
-          : (i === 0 ? contract?.created_at : null),
-      }))
-      .reverse();
-  }, [stage, contract?.updated_at, contract?.created_at]);
+  const activity = useMemo(() => contractActivity(t, contract, phases), [t, contract, phases]);
 
   const facts = useMemo(() => {
     if (!contract) return [];
@@ -136,7 +140,7 @@ const ContractRecord = () => {
       ? formatCurrency(contract.contract_value, CONTRACT_CURRENCY, i18n.language)
       : '—';
     return [
-      { key: 'status', label: t('status_label', 'Status'), node: <StageTag stage={stage} /> },
+      { key: 'status', label: t('status_label', 'Status'), node: <StageTag stage={stage} rejected={isRejected(contract)} /> },
       { key: 'version', label: t('approvalRequests.version', 'Version'), value: contract.version || '—' },
       { key: 'owner', label: t('dashboard.col.owner', 'Owner'), value: contract.author || '—' },
       {
@@ -178,7 +182,7 @@ const ContractRecord = () => {
     setBusy(true);
     try {
       const result = await saveContractEdit(target, updates, attachments, removedFiles, attachmentFolder);
-      await Promise.all([loadContract(), loadDocuments()]);
+      await Promise.all([loadContract(), loadDocuments(), loadContext()]);
       return result;
     } finally {
       setBusy(false);
@@ -253,8 +257,12 @@ const ContractRecord = () => {
         }),
         status: 'pending',
       });
-      toast.success(t('success.approvalRequestSent', 'Approval request sent successfully!'));
-      await loadContract();
+      // The server returns an existing open request instead of filing a second one,
+      // so only claim it was sent when we knew there was none.
+      toast.success(pendingRequest === null
+        ? t('success.approvalRequestSent', 'Approval request sent successfully!')
+        : t('dashboard.approvalPending', 'Awaiting approval'));
+      await Promise.all([loadContract(), loadContext()]);
     } catch (err) {
       console.error('Send for approval failed:', err);
       toast.error(t('dashboard.approvalFailed', 'Could not send for approval: {{msg}}', { msg: err.message }));
@@ -349,7 +357,7 @@ const ContractRecord = () => {
           <ArrowLeft size={19} />
         </button>
         <h1 className="ledger-record__brand" title={title}>{title || '—'}</h1>
-        <StageTag stage={stage} />
+        <StageTag stage={stage} rejected={isRejected(contract)} />
         <HeaderAppSwitcher />
       </header>
 
@@ -370,7 +378,7 @@ const ContractRecord = () => {
             onClick={() => navigate(`/phases/${contract.id}`)}
           >
             <Workflow size={15} aria-hidden="true" />
-            {t('dashboard.manageStage', 'Manage stage')}
+            {t('phaseManagement.title', 'Phase management')}
           </button>
           {canEdit && (
             <>
@@ -436,11 +444,13 @@ const ContractRecord = () => {
               className="ledger-panel__action"
               onClick={handleSendForApproval}
               disabled={!canSendForApproval || busy}
-              title={canSendForApproval
+              title={canSendForApproval || pendingRequest
                 ? undefined
                 : t('record.approvalUnavailable', 'This contract cannot be sent for approval.')}
             >
-              {t('dashboard.sendForApproval', 'Send for approval')}
+              {pendingRequest
+                ? t('dashboard.approvalPending', 'Awaiting approval')
+                : t('dashboard.sendForApproval', 'Send for approval')}
             </button>
           </div>
           <div className="ledger-panel__body">
@@ -471,12 +481,11 @@ const ContractRecord = () => {
             <span className="ledger-panel__label">{t('dashboard.activity', 'Activity')}</span>
           </div>
           <div className="ledger-panel__body">
+            {phasesError && <RetryNotice onRetry={loadContext} />}
             {activity.map((entry) => (
-              <div key={entry.stage} className="ledger-record__row">
+              <div key={entry.id} className="ledger-record__row">
                 <span className="ledger-record__row-name">
-                  {t('dashboard.movedTo', 'Moved to {{stage}}', {
-                    stage: getStageLabel(t, entry.stage),
-                  })}
+                  {entry.name}
                 </span>
                 <span className="ledger-record__row-meta">
                   {entry.date ? formatDate(entry.date, {}, i18n.language) : '—'}
@@ -533,6 +542,7 @@ const ContractRecord = () => {
             key="edit"
             contract={contract}
             busy={busy}
+            approvalPending={!!pendingRequest}
             onCancel={() => setEditing(false)}
             onSave={handleSave}
           />

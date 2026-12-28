@@ -1,0 +1,5 @@
+# Meta's AI crawlers
+User-agent: meta-externalagent
+User-agent: meta-externalfetcher
+User-agent: meta-webindexer
+Disallow: /

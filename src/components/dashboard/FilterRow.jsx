@@ -6,7 +6,7 @@ import { CONTRACT_CATEGORIES, getCategoryLabel, getCategoryShortLabel } from '..
 import Select from '../common/Select';
 
 /**
- * File/folder name search, category chips, stage dropdown, table/kanban toggle.
+ * Contract name filter, category chips, stage dropdown, table/kanban toggle.
  */
 const FilterRow = ({
   fileQuery,
@@ -28,8 +28,8 @@ const FilterRow = ({
           type="text"
           value={fileQuery}
           onChange={(e) => onFileQueryChange(e.target.value)}
-          placeholder={t('dashboard.searchFiles', 'Search files/folders...')}
-          aria-label={t('dashboard.searchFiles', 'Search files/folders...')}
+          placeholder={t('dashboard.searchFiles', 'Filter by contract name...')}
+          aria-label={t('dashboard.searchFiles', 'Filter by contract name...')}
         />
       </div>
 

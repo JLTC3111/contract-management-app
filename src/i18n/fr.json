@@ -146,7 +146,8 @@
     "saving": "Enregistrement...",
     "refresh": "Actualiser",
     "previous": "Précédent",
-    "next": "Suivant"
+    "next": "Suivant",
+    "retry": "Réessayer"
   },
   "login": {
     "title": "Gestionnaire de Contrats",
@@ -325,7 +326,17 @@
   "dashboard": {
     "title": "Tableau de bord",
     "approvalRequests": "Demandes d'approbation",
-    "searchFiles": "Rechercher des fichiers/dossiers...",
+    "searchFiles": "Filtrer par nom de contrat...",
+    "confirmAdvance": "Déplacer « {{name}} » vers {{stage}} ?",
+    "phaseStarted": "{{phase}} : commencée",
+    "phaseCompleted": "{{phase}} : terminée",
+    "contractExpired": "Contrat expiré",
+    "approvalPending": "En attente d'approbation",
+    "pendingEditNotice": "Une demande d'approbation est en attente. Modifier le contrat l'annule, et vous devrez en envoyer une nouvelle.",
+    "noticeExpired": "{{name}} a expiré",
+    "noticeApproved": "{{name}} a été approuvé",
+    "noticeRejected": "{{name}} a été rejeté",
+    "noticeSuperseded": "La demande d'approbation pour {{name}} a été annulée car le contrat a changé",
     "searchContracts": "Rechercher des contrats, parties, responsables…",
     "notifications": "Notifications",
     "expiringItem": "{{name}} expire",
@@ -370,7 +381,6 @@
       "expiring": "Expire bientôt",
       "pending": "En attente d'approbation"
     },
-    "manageStage": "Gérer l'étape",
     "overview": "Aperçu",
     "docsAndComments": "Documents et commentaires",
     "documents": "Documents",
@@ -382,7 +392,6 @@
     "addComment": "Ajouter un commentaire...",
     "postComment": "Publier le commentaire",
     "unknownAuthor": "Inconnu",
-    "movedTo": "Passé à {{stage}}",
     "editContract": "Modifier le contrat",
     "saveChanges": "Enregistrer les modifications",
     "valueUsd": "Valeur (VND)",

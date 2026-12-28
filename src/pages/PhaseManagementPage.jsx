@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { getI18nOrFallback, normalizeContractStatus } from '../utils/formatters';
 import { DEFAULT_DASHBOARD_METRIC_FILTER } from '../utils/contractMetrics';
 import { useUser } from '../hooks/useUser';
 import { contractsApi, phasesApi } from '../api/contracts';
 import PhaseManagement from '../components/PhaseManagement';
+import RetryNotice from '../components/common/RetryNotice';
 import HeaderAppSwitcher from '../components/layout/HeaderAppSwitcher';
 import PhaseStepper from '../components/phase-management/PhaseStepper';
 import Select from '../components/common/Select';
@@ -40,32 +40,31 @@ const PhaseManagementPage = () => {
   const [phasesForHeader, setPhasesForHeader] = useState([]);
   const [loading, setLoading] = useState(true);
   const [allContracts, setAllContracts] = useState([]);
+  const [loadError, setLoadError] = useState(null);
 
-  useEffect(() => {
+  const loadContracts = useCallback(async () => {
     if (!user) return;
+    try {
+      const data = await contractsApi.getAll({ orderBy: 'updated_at', ascending: false });
+      setAllContracts(data || []);
 
-    const loadContracts = async () => {
-      try {
-        const data = await contractsApi.getAll({ orderBy: 'updated_at', ascending: false });
-        setAllContracts(data || []);
-
-        if (!contractId && data?.length) {
-          const defaultContract = pickDefaultContract(data);
-          if (defaultContract) {
-            navigate(`/phases/${defaultContract.id}`, { replace: true });
-            return;
-          }
+      if (!contractId && data?.length) {
+        const defaultContract = pickDefaultContract(data);
+        if (defaultContract) {
+          navigate(`/phases/${defaultContract.id}`, { replace: true });
+          return;
         }
-
-        if (!contractId) setLoading(false);
-      } catch (error) {
-        console.error('Error fetching contracts:', error);
-        setLoading(false);
       }
-    };
 
-    loadContracts();
+      if (!contractId) { setLoadError(null); setLoading(false); }
+    } catch (error) {
+      console.error('Error fetching contracts:', error);
+      // With a contract open this list only feeds the picker.
+      if (!contractId) { setLoadError(error); setLoading(false); }
+    }
   }, [user, contractId, navigate]);
+
+  useEffect(() => { loadContracts(); }, [loadContracts]);
 
   const fetchContractDetails = useCallback(async () => {
     try {
@@ -77,14 +76,16 @@ const PhaseManagementPage = () => {
       // localStorage, and a raw query here would go looking for 'demo-contract-7'
       // in Postgres and throw.
       setPhasesForHeader(await phasesApi.getByContractId(contractId));
+      setLoadError(null);
     } catch (error) {
       console.error('Error fetching contract:', error);
-      toast.error(t('lifecycle.failedToLoadContractDetails'));
+      const missing = error.code === 'PGRST116' && /0 rows/.test(error.details || '');
+      setLoadError(missing ? null : error);
       setContract(null);
     } finally {
       setLoading(false);
     }
-  }, [contractId, t]);
+  }, [contractId]);
 
   useEffect(() => {
     if (contractId) fetchContractDetails();
@@ -111,6 +112,15 @@ const PhaseManagementPage = () => {
       <div className="ledger phase-page">
         {header}
         <p className="phase-empty">{t('phaseManagement.loading', 'Loading phases...')}</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="ledger phase-page">
+        {header}
+        <RetryNotice onRetry={contractId ? fetchContractDetails : loadContracts} />
       </div>
     );
   }

@@ -1,7 +1,7 @@
 // src/components/dashboard/KanbanBoard.jsx
 import { formatMonthYear, getI18nOrFallback } from '../../utils/formatters';
 import { useTranslation } from 'react-i18next';
-import { STAGES, getContractStage, getStageLabel } from '../../utils/stages';
+import { STAGES, getContractStage, getStageLabel, isRejected } from '../../utils/stages';
 import { CategoryTag } from './StageTag';
 
 const shortDate = (value, locale) => (value ? formatMonthYear(value, locale) : '—');
@@ -53,6 +53,7 @@ const KanbanBoard = ({ contracts, onOpen }) => {
                 <span className="ledger-card__sub">{c.client_name || '—'}</span>
                 <div className="ledger-card__foot">
                   <CategoryTag category={c.category} />
+                  {isRejected(c) && <span className="tag tag-accent">{t('approvals.rejected', 'Rejected')}</span>}
                   <span className="ledger-card__expiry">{shortDate(c.expiry_date, i18n.language)}</span>
                 </div>
               </article>

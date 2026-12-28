@@ -953,6 +953,17 @@ export const approvalsApi = {
       .order('created_at', { ascending: false }).order('id', { ascending: true }));
   },
 
+  /** The open request for one contract, or null. */
+  async getPendingByContractId(contractId) {
+    if (isDemoMode()) {
+      return (await demoApprovalsApi.getPending()).find((row) => row.contract_id === contractId) || null;
+    }
+    const { data, error } = await supabase.from('contract_approval_requests')
+      .select('*').eq('contract_id', contractId).eq('status', 'pending').maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
   async create(approval) {
     if (isDemoMode()) {
       const pending = (await demoApprovalsApi.getPending()).find((row) => row.contract_id === approval.contract_id);
@@ -1003,10 +1014,34 @@ export const approvalsApi = {
   }
 };
 
+/**
+ * Notifications API
+ * Written by the database (expiry, approval outcomes); read by the dashboard bell.
+ */
+export const notificationsApi = {
+  async getUnread(userId) {
+    if (isDemoMode() || !userId) return [];
+    const { data, error } = await supabase.from('notifications').select('*')
+      .eq('user_id', userId).eq('read', false).not('contract_id', 'is', null)
+      // The bell already lists expiring contracts from their current status.
+      .neq('title', 'Contract Expiring Soon')
+      .order('created_at', { ascending: false }).limit(20);
+    if (error) throw error;
+    return data || [];
+  },
+
+  async markRead(id) {
+    if (isDemoMode()) return;
+    const { error } = await supabase.from('notifications').update({ read: true }).eq('id', id);
+    if (error) throw error;
+  }
+};
+
 export default {
   contracts: contractsApi,
   phases: phasesApi,
   comments: commentsApi,
   storage: storageApi,
-  approvals: approvalsApi
+  approvals: approvalsApi,
+  notifications: notificationsApi
 };

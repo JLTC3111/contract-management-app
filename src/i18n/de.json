@@ -145,7 +145,8 @@
     "saving": "Wird gespeichert...",
     "refresh": "Aktualisieren",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "retry": "Erneut versuchen"
   },
   "login": {
     "title": "Vertragsmanager",
@@ -324,7 +325,17 @@
   "dashboard": {
     "title": "Dashboard",
     "approvalRequests": "Genehmigungsanfragen",
-    "searchFiles": "Dateien/Ordner suchen...",
+    "searchFiles": "Nach Vertragsname filtern...",
+    "confirmAdvance": "„{{name}}“ nach {{stage}} verschieben?",
+    "phaseStarted": "{{phase}}: begonnen",
+    "phaseCompleted": "{{phase}}: abgeschlossen",
+    "contractExpired": "Vertrag abgelaufen",
+    "approvalPending": "Wartet auf Genehmigung",
+    "pendingEditNotice": "Eine Genehmigungsanfrage ist offen. Änderungen am Vertrag brechen sie ab, und Sie müssen eine neue senden.",
+    "noticeExpired": "{{name}} ist abgelaufen",
+    "noticeApproved": "{{name}} wurde genehmigt",
+    "noticeRejected": "{{name}} wurde abgelehnt",
+    "noticeSuperseded": "Die Genehmigungsanfrage für {{name}} wurde abgebrochen, weil der Vertrag geändert wurde",
     "searchContracts": "Verträge, Parteien, Verantwortliche suchen…",
     "notifications": "Benachrichtigungen",
     "expiringItem": "{{name}} läuft ab",
@@ -369,7 +380,6 @@
       "expiring": "Läuft bald ab",
       "pending": "Genehmigung ausstehend"
     },
-    "manageStage": "Phase verwalten",
     "overview": "Übersicht",
     "docsAndComments": "Dokumente & Kommentare",
     "documents": "Dokumente",
@@ -381,7 +391,6 @@
     "addComment": "Kommentar hinzufügen...",
     "postComment": "Kommentar senden",
     "unknownAuthor": "Unbekannt",
-    "movedTo": "Verschoben nach {{stage}}",
     "editContract": "Vertrag bearbeiten",
     "saveChanges": "Änderungen speichern",
     "valueUsd": "Wert (VND)",

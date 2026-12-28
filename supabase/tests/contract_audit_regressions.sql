@@ -106,13 +106,44 @@ SELECT pg_temp.ok((SELECT status='completed' AND expiry_date IS NULL AND expirat
 SELECT pg_temp.ok((SELECT expiry_date=expiration_date AND status='expired' FROM public.contracts WHERE id=105),'legacy expiration_date writes are synchronized and evaluated');
 
 UPDATE public.contract_phases SET status='completed' WHERE id=1041;
-SELECT pg_temp.ok((SELECT stage='negotiation' AND lifecycle_status='in_progress' AND status='expiring' FROM public.contracts WHERE id=104),'partial phases synchronize lifecycle without clearing warning');
+SELECT pg_temp.ok((SELECT stage='awaiting_signature' AND lifecycle_status='approved' AND status='expiring' FROM public.contracts WHERE id=104),'partial phases keep Awaiting Signature and the expiry warning');
 UPDATE public.contract_phases SET status='completed' WHERE id=1042;
 SELECT pg_temp.ok((SELECT stage='executed' AND lifecycle_status='completed' AND status='expiring' FROM public.contracts WHERE id=104),'all phases synchronize executed stage while expiry wins');
 UPDATE public.contracts SET expiry_date=CURRENT_DATE+365 WHERE id=104;
 SELECT pg_temp.ok((SELECT stage='executed' AND status='completed' FROM public.contracts WHERE id=104),'phase-completed renewal restores completed status');
 
+-- Phase progress around an open request, and what the requester is told.
 RESET ROLE;
+INSERT INTO public.contracts(id,title,status,stage,author) VALUES
+  (110,'Phase approval','pending','in_review','audit1@example.test'),(111,'Expiring approval','pending','in_review','audit1@example.test');
+INSERT INTO public.contract_phases(id,contract_id,phase_number,name,status) VALUES
+  (1101,110,1,'First','active'),(1102,110,2,'Next','pending'),(1103,110,3,'Last','pending');
+SELECT pg_temp.ok((SELECT count(*) FROM public.notifications WHERE contract_id=101 AND title='Contract Approved' AND type='success' AND user_id='10000000-0000-0000-0000-000000000001')=1,'requester is told about an approval');
+SELECT pg_temp.ok((SELECT count(*) FROM public.notifications WHERE contract_id=101 AND title='Approval Request Cancelled')=0,'requester is not told about their own edit');
+SET LOCAL ROLE authenticated;
+SELECT public.request_contract_approval(110,'Review',0);
+SELECT public.request_contract_approval(111,'Review',0);
+UPDATE public.contract_phases SET status='completed' WHERE id=1101;
+SELECT pg_temp.ok((SELECT c.stage='in_review' AND r.status='pending' FROM public.contracts c JOIN public.contract_approval_requests r ON r.contract_id=c.id WHERE c.id=110),'phase progress does not cancel an open request');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
+SELECT public.decide_contract_approval((SELECT id FROM public.contract_approval_requests WHERE contract_id=110),'rejected');
+SELECT pg_temp.ok((SELECT count(*) FROM public.notifications WHERE contract_id=110)=0,'approver cannot read the requester notification');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
+SELECT pg_temp.ok((SELECT title='Contract Rejected' AND type='error' FROM public.notifications WHERE contract_id=110),'requester is told about a rejection');
+UPDATE public.notifications SET read=true WHERE contract_id=110;
+SELECT pg_temp.ok((SELECT read FROM public.notifications WHERE contract_id=110),'requester can mark the notification read');
+UPDATE public.contracts SET stage='in_review',status='pending' WHERE id=110;
+UPDATE public.contract_phases SET status='completed' WHERE id=1102;
+SELECT pg_temp.ok((SELECT stage='negotiation' FROM public.contracts WHERE id=110),'phase progress still moves In Review forward without a request');
+-- The scheduled job marks a contract expiring, which also retires its request.
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','',true);
+ALTER TABLE public.contracts DISABLE TRIGGER USER;
+UPDATE public.contracts SET expiry_date=CURRENT_DATE+3, expiration_date=CURRENT_DATE+3 WHERE id=111;
+ALTER TABLE public.contracts ENABLE TRIGGER USER;
+SELECT public.update_contract_expirations();
+SELECT pg_temp.ok((SELECT count(*)=2 AND bool_or(title='Approval Request Cancelled') AND bool_or(title='Contract Expiring Soon') FROM public.notifications WHERE contract_id=111),'expiry job notifies about both the date and the cancelled request');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
 CREATE FUNCTION pg_temp.reject_submission() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN IF NEW.contract_id=106 THEN RAISE EXCEPTION 'Injected submission failure' USING ERRCODE='23514'; END IF; RETURN NEW; END;
 $$;

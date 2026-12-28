@@ -5,7 +5,7 @@ import { Download, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDate, getI18nOrFallback } from '../utils/formatters';
 import { serializeCsv } from '../utils/csv';
-import { STAGES, getContractStage, getStageLabel } from '../utils/stages';
+import { STAGES, getContractStage, getStageLabel, isRejected } from '../utils/stages';
 import { getCategoryShortLabel } from '../utils/constants';
 import { StageTag } from './dashboard/StageTag';
 import Select from './common/Select';
@@ -44,7 +44,7 @@ const shortDate = (value) => (value ? formatDate(value, { month: 'numeric' }) : 
 const ContractAnalytics = ({ contracts = [], loading = false, onRefresh }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [period, setPeriod] = useState('6months');
+  const [period, setPeriod] = useState('all');
   const [stageFilter, setStageFilter] = useState('all');
   const [page, setPage] = useState(0);
 
@@ -130,7 +130,7 @@ const ContractAnalytics = ({ contracts = [], loading = false, onRefresh }) => {
     const body = rows.map((c) => [
       c.title || '',
       c.category || '',
-      getStageLabel(t, getContractStage(c)),
+      getStageLabel(t, getContractStage(c)) + (isRejected(c) ? ` (${t('approvals.rejected', 'Rejected')})` : ''),
       c.author || '',
       shortDate(c.updated_at),
       shortDate(c.expiry_date),
@@ -317,7 +317,7 @@ const ContractAnalytics = ({ contracts = [], loading = false, onRefresh }) => {
                           ? <span className="tag tag-outline">{getCategoryShortLabel(t, c.category)}</span>
                           : '—'}
                       </td>
-                      <td><StageTag stage={getContractStage(c)} /></td>
+                      <td><StageTag stage={getContractStage(c)} rejected={isRejected(c)} /></td>
                       <td className="col-updated ledger-analytics__date">{shortDate(c.updated_at)}</td>
                       <td className="col-expiry ledger-analytics__date">{shortDate(c.expiry_date)}</td>
                     </tr>

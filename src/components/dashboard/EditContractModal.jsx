@@ -39,7 +39,7 @@ const initialBox = () => {
  * and resized from the bottom-right corner, so it can be moved aside to read the
  * drawer underneath.
  */
-const EditContractModal = ({ contract, onCancel, onSave, busy }) => {
+const EditContractModal = ({ contract, onCancel, onSave, busy, approvalPending = false }) => {
   const { t } = useTranslation();
   const [box, setBox] = useState(initialBox);
   const gesture = useRef(null);
@@ -257,6 +257,9 @@ const EditContractModal = ({ contract, onCancel, onSave, busy }) => {
 
         <div className="ledger-modal__body">
           <DraftNotice recovery={recovery} />
+          {approvalPending && <p className="recovery-notice" role="status">
+            {t('dashboard.pendingEditNotice', 'An approval request is pending. Changing the contract cancels it, and you will need to send a new one.')}
+          </p>}
           {saveError && <p role="alert">{saveError}</p>}
           {conflict && <div className="recovery-notice" role="alert">
             <p>{t('recovery.conflict', 'A newer version is available. Review it before saving your edits.')}</p>

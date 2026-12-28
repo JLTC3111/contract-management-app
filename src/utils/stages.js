@@ -24,9 +24,6 @@ export const STAGE_VALUES = STAGES.map((s) => s.value);
 /** Stages a contract can be moved through by hand. The last two are time-driven. */
 export const ADVANCEABLE_STAGES = ['draft', 'in_review', 'negotiation', 'awaiting_signature', 'executed'];
 
-/** What the "Approval requests" toggle narrows the list down to. */
-export const APPROVAL_STAGES = ['in_review', 'negotiation', 'awaiting_signature'];
-
 /**
  * Stages an approval request can still be filed from. Everything up to (but not
  * including) Executed: a contract can need sign-off at any point on the way, and
@@ -92,6 +89,14 @@ export function getContractStage(contract) {
   if (contract.stage && STAGE_BY_VALUE[contract.stage]) return contract.stage;
   return statusToStage(contract.status);
 }
+
+/** Rejection has no stage of its own, and sits beneath an expiry override. */
+export const isRejected = (contract) =>
+  contract?.status === 'rejected' || contract?.lifecycle_status === 'rejected';
+
+/** Signed and not past its end date. An expiry warning does not end a contract. */
+export const isInForce = (contract) => contract?.status !== 'expired' &&
+  (contract?.stage || statusToStage(contract?.status)) === 'executed';
 
 /** The next stage a contract can be advanced to, or null at the end of the line. */
 export function getNextStage(stage) {
